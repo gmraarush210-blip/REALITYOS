@@ -118,6 +118,52 @@ app.post("/api/analyze", async (req, res) => {
   }
 });
 
+// Contextual follow-up questions about the most recent object scan.
+app.post("/api/ask", async (req, res) => {
+  try {
+    if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
+      return res.status(503).json({ error: "Cloudflare AI credentials are not configured." });
+    }
+    const { question, context } = req.body || {};
+    if (typeof question !== "string" || !question.trim() || question.length > 1000) {
+      return res.status(400).json({ error: "Enter a question under 1000 characters." });
+    }
+    if (typeof context !== "string" || !context.trim() || context.length > 12000) {
+      return res.status(400).json({ error: "Scan an object first to provide context." });
+    }
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: "system", content: "You are REALITYOS Guide. Answer clearly and accurately using the provided object scan. If the scan does not contain enough evidence, say so. Do not invent specifications." },
+            { role: "user", content: `Object scan context:\n${context}\n\nQuestion: ${question}` }
+          ],
+          max_tokens: 500
+        })
+      }
+    );
+    const data = await response.json();
+    if (!response.ok || data.success === false) {
+      console.error("Cloudflare Q&A error:", data.errors);
+      return res.status(502).json({ error: "AI question answering failed. Please try again." });
+    }
+    const answer = data.result?.response || data.result?.output_text || data.result?.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) {
+      return res.status(502).json({ error: "The AI returned an empty answer." });
+    }
+    res.json({ status: "success", answer: answer.trim() });
+  } catch (error) {
+    console.error("AI question error:", error.message);
+    res.status(500).json({ error: "Could not answer the question right now." });
+  }
+});
+
 // Serve the built React app when running in production on Embarko.
 const distPath = path.join(__dirname, "dist");
 if (existsSync(distPath)) {
