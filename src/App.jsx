@@ -374,7 +374,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/health"
+        "/api/health"
       );
 
       if (!response.ok) {
@@ -448,7 +448,7 @@ function App() {
       );
 
       const response = await fetch(
-        "http://localhost:5000/api/analyze",
+        "/api/analyze",
         {
           method: "POST",
           headers: {
