@@ -128,9 +128,8 @@ app.post("/api/ask", async (req, res) => {
     if (typeof question !== "string" || !question.trim() || question.length > 1000) {
       return res.status(400).json({ error: "Enter a question under 1000 characters." });
     }
-    if (typeof context !== "string" || !context.trim() || context.length > 12000) {
-      return res.status(400).json({ error: "Scan an object first to provide context." });
-    }
+    if (context !== undefined && typeof context !== "string") return res.status(400).json({ error: "Invalid scan context." });
+    if (typeof context === "string" && context.length > 12000) return res.status(400).json({ error: "Scan context is too long." });
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`,
       {
@@ -141,8 +140,8 @@ app.post("/api/ask", async (req, res) => {
         },
         body: JSON.stringify({
           messages: [
-            { role: "system", content: "You are REALITYOS Guide. Answer clearly and accurately using the provided object scan. If the scan does not contain enough evidence, say so. Do not invent specifications." },
-            { role: "user", content: `Object scan context:\n${context}\n\nQuestion: ${question}` }
+            { role: "system", content: "You are REALITYOS Guide. Answer clearly, accurately and concisely. If object scan context is provided, use it; otherwise answer the user's general question using reliable general knowledge. State uncertainty and never invent specifications." },
+            { role: "user", content: `${context?.trim() ? `Object scan context:\n${context}\n\n` : ""}Question: ${question}` }
           ],
           max_tokens: 500
         })
@@ -161,6 +160,38 @@ app.post("/api/ask", async (req, res) => {
   } catch (error) {
     console.error("AI question error:", error.message);
     res.status(500).json({ error: "Could not answer the question right now." });
+  }
+});
+
+
+ // Generate personalised multiple-choice questions from the user's latest scan.
+app.post("/api/quiz", async (req, res) => {
+  try {
+    if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) return res.status(503).json({ error: "Learning AI credentials are not configured." });
+    const { context = "", objectName = "" } = req.body || {};
+    if (typeof context !== "string" || context.length > 12000 || typeof objectName !== "string") return res.status(400).json({ error: "Invalid learning context." });
+    const topic = context.trim() || objectName.trim() || "everyday science, technology and objects";
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [
+          { role: "system", content: 'Create exactly 6 distinct beginner-to-intermediate multiple-choice questions grounded in the supplied topic. Return ONLY valid JSON: {"questions":[{"question":"...","options":["...","...","...","..."],"answer":"...","explanation":"..."}]}. Exactly one option is correct. No markdown.' },
+          { role: "user", content: `Create a learning quiz based on this object/topic. Do not claim details not supported by the context:\n${topic}` }
+        ],
+        max_tokens: 1400
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || data.success === false) return res.status(502).json({ error: "Could not generate the learning quiz." });
+    const raw = data.result?.response || data.result?.output_text || "";
+    const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim());
+    const questions = Array.isArray(parsed.questions) ? parsed.questions.filter(q => typeof q.question === "string" && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === "string") && q.options.includes(q.answer) && typeof q.explanation === "string").slice(0, 6) : [];
+    if (!questions.length) throw new Error("Invalid quiz format");
+    res.json({ status: "success", questions });
+  } catch (error) {
+    console.error("Learning quiz error:", error.message);
+    res.status(502).json({ error: "Learning questions could not be generated. Please try again." });
   }
 });
 
