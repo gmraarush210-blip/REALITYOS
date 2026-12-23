@@ -168,16 +168,16 @@ app.post("/api/ask", async (req, res) => {
 app.post("/api/quiz", async (req, res) => {
   try {
     if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) return res.status(503).json({ error: "Learning AI credentials are not configured." });
-    const { context = "", objectName = "" } = req.body || {};
-    if (typeof context !== "string" || context.length > 12000 || typeof objectName !== "string") return res.status(400).json({ error: "Invalid learning context." });
-    const topic = context.trim() || objectName.trim() || "everyday science, technology and objects";
+    const { context = "", objectName = "", searchedTopics = [] } = req.body || {};
+    if (typeof context !== "string" || context.length > 12000 || typeof objectName !== "string" || !Array.isArray(searchedTopics) || searchedTopics.some(x => typeof x !== "string")) return res.status(400).json({ error: "Invalid learning context." });
+    const topic = [context.trim(), objectName.trim(), ...searchedTopics.slice(-10)].filter(Boolean).join("\\n\\n") || "everyday science, technology and objects";
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         messages: [
           { role: "system", content: 'Create exactly 6 distinct beginner-to-intermediate multiple-choice questions grounded in the supplied topic. Return ONLY valid JSON: {"questions":[{"question":"...","options":["...","...","...","..."],"answer":"...","explanation":"..."}]}. Exactly one option is correct. No markdown.' },
-          { role: "user", content: `Create a learning quiz based on this object/topic. Do not claim details not supported by the context:\n${topic}` }
+          { role: "user", content: `Create a learning quiz based on this latest scan and the user's recent questions/search topics. Cover the themes they explored, and do not claim details not supported by the context:\n${topic}` }
         ],
         max_tokens: 1400
       })
