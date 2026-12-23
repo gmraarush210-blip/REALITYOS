@@ -691,3 +691,68 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
 .notification-item strong { font-size:11px; }
 .notification-item p { margin:4px 0 0; }
 .notification-panel > .text-button { margin-top:8px; }
+
+/* Connection Lab ecosystem discovery */
+.connection-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 24px;
+}
+.connection-summary {
+  padding: 18px;
+  margin: 8px 0 18px;
+  border: 1px solid var(--border, rgba(150, 160, 190, .2));
+  border-radius: 16px;
+  background: rgba(120, 130, 180, .06);
+}
+.connection-summary h2 { margin: 8px 0; }
+.connection-summary p { margin: 0; color: var(--muted, #9aa2b5); }
+.connection-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.connection-discovery-card {
+  position: relative;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border, rgba(150, 160, 190, .2));
+  border-radius: 14px;
+  background: rgba(120, 130, 180, .045);
+}
+.connection-discovery-card > strong { display: block; margin: 12px 0 5px; }
+.connection-role { display: block; color: var(--muted, #9aa2b5); font-size: .84rem; }
+.connection-method {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 8px;
+  font-size: .82rem;
+  color: var(--accent, #a99aff);
+}
+.connection-discovery-card p { margin: 0; color: var(--muted, #9aa2b5); font-size: .82rem; line-height: 1.5; }
+.connection-link-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: .72rem;
+  color: var(--muted, #9aa2b5);
+}
+.connection-status-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  color: var(--muted, #9aa2b5);
+  font-size: .8rem;
+}
+@media (max-width: 900px) {
+  .connection-discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .connection-discovery-grid { grid-template-columns: 1fr; }
+  .connection-category-tabs > button { flex: 1 1 100%; }
+}
