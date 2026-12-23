@@ -186,6 +186,7 @@ function App() {
   const [quizError, setQuizError] = useState("");
   const [quizIndex, setQuizIndex] = useState(0);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [connectionCategory, setConnectionCategory] = useState("smart-home");
 
   const fileInput = useRef(null);
   const videoRef = useRef(null);
@@ -910,51 +911,77 @@ function App() {
   }
 
   function renderConnections() {
-    const nodes = [
-      { n: "ESP32", d: "Processes sensor data" },
-      { n: "Soil sensor", d: "Measures soil moisture" },
-      { n: "Relay", d: "Switches a suitable load" },
-      { n: "Water pump", d: "Moves water" },
-    ];
-
+    const scenarios = {
+      "smart-home": {
+        title: "Smart home ecosystem",
+        summary: "Explore how a phone, smart speaker, lighting and sensors could coordinate in a home.",
+        items: [
+          { name: "Smartphone", role: "Control interface", method: "Wi-Fi / Bluetooth", note: "Often used to configure and control compatible devices." },
+          { name: "Smart speaker", role: "Voice interface", method: "Wi-Fi", note: "May connect to compatible home platforms and services." },
+          { name: "Smart light", role: "Lighting device", method: "Wi-Fi / Zigbee / Matter", note: "The supported protocol depends on the exact model and hub." },
+          { name: "Motion sensor", role: "Environmental input", method: "Zigbee / Thread / Wi-Fi", note: "Can trigger an automation when paired with a compatible hub." },
+        ],
+      },
+      "iot-project": {
+        title: "IoT project ecosystem",
+        summary: "A conceptual sensor-to-controller-to-action flow for a connected prototype.",
+        items: [
+          { name: "Sensor", role: "Collects a reading", method: "GPIO / I²C / UART", note: "Check voltage, pinout and interface before connecting." },
+          { name: "ESP32 controller", role: "Processes data", method: "GPIO / Wi-Fi / Bluetooth LE", note: "Exact interfaces depend on the board and firmware." },
+          { name: "Dashboard", role: "Displays readings", method: "Wi-Fi / HTTP / MQTT", note: "Requires compatible firmware and a configured service." },
+          { name: "Actuator", role: "Performs an action", method: "Driver / relay / GPIO", note: "Use suitable driver circuitry and electrical protection." },
+        ],
+      },
+      "personal-tech": {
+        title: "Personal technology ecosystem",
+        summary: "Explore common ways personal devices exchange data and work together.",
+        items: [
+          { name: "Smartphone", role: "Primary device", method: "Bluetooth / Wi-Fi / NFC", note: "Connection options vary by phone and operating system." },
+          { name: "Smartwatch", role: "Wearable companion", method: "Bluetooth LE", note: "Usually needs its manufacturer's app and supported phone." },
+          { name: "Wireless earbuds", role: "Audio accessory", method: "Bluetooth", note: "Pairing and multipoint support vary by model." },
+          { name: "Laptop", role: "Productivity device", method: "Wi-Fi / Bluetooth / USB", note: "Can share files or peripherals when both devices support it." },
+        ],
+      },
+    };
+    const scenario = scenarios[connectionCategory];
     return (
-      <motion.section
-        className="module-page"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <div className="eyebrow">KNOWLEDGE GRAPH / 04</div>
+      <motion.section className="module-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="eyebrow">ECOSYSTEM INTELLIGENCE / 04</div>
         <h1>Connection Lab</h1>
-        <p className="module-intro">
-          Explore how objects can work together. This is a conceptual
-          relationship map, not a wiring diagram.
-        </p>
+        <p className="module-intro">Discover possible device relationships, communication methods and compatibility checks. REALITYOS provides recommendations here; it does not pair with or control devices.</p>
 
         <div className="module-panel">
-          <div className="connection-flow">
-            {nodes.map((node, i) => (
-              <div className="connection-node" key={node.n}>
-                <span className="node-number">0{i + 1}</span>
-                <strong>{node.n}</strong>
-                <p>{node.d}</p>
-                {i < nodes.length - 1 && (
-                  <ChevronRight className="connection-arrow" size={20} />
-                )}
+          <div className="section-heading">
+            <div><h2>Explore an ecosystem</h2><p>Choose a system to reveal a conceptual connection map.</p></div>
+            <Layers3 size={22}/>
+          </div>
+          <div className="connection-category-tabs">
+            <button className={connectionCategory === "smart-home" ? "primary-button" : "secondary-button"} onClick={() => setConnectionCategory("smart-home")}>Smart home</button>
+            <button className={connectionCategory === "iot-project" ? "primary-button" : "secondary-button"} onClick={() => setConnectionCategory("iot-project")}>IoT projects</button>
+            <button className={connectionCategory === "personal-tech" ? "primary-button" : "secondary-button"} onClick={() => setConnectionCategory("personal-tech")}>Personal tech</button>
+          </div>
+          <div className="connection-summary">
+            <span className="category-label">CONCEPTUAL CONNECTION MAP</span>
+            <h2>{scenario.title}</h2>
+            <p>{scenario.summary}</p>
+          </div>
+          <div className="connection-discovery-grid">
+            {scenario.items.map((item, index) => (
+              <div className="connection-discovery-card" key={item.name}>
+                <span className="node-number">0{index + 1}</span>
+                <strong>{item.name}</strong>
+                <span className="connection-role">{item.role}</span>
+                <div className="connection-method"><Activity size={14}/> {item.method}</div>
+                <p>{item.note}</p>
+                {index < scenario.items.length - 1 && <div className="connection-link-label"><ChevronRight size={15}/> Potential relationship</div>}
               </div>
             ))}
           </div>
-
           <div className="notice-card">
-            <Lightbulb size={18} />
-            <div>
-              <strong>Conceptual system: smart irrigation</strong>
-              <p>
-                A sensor reading could be processed by a controller, which
-                may command a relay and pump. Check exact specifications
-                and safe wiring before building a physical circuit.
-              </p>
-            </div>
+            <Lightbulb size={18}/>
+            <div><strong>Compatibility and safety check</strong><p>Before connecting anything, verify the exact product model, supported protocol, app or hub requirements, firmware, power ratings and security settings. Similar-looking devices are not automatically compatible.</p></div>
           </div>
+          <div className="connection-status-note"><span className="status-dot"/> Recommendation mode · No physical device connection has been made or verified.</div>
         </div>
       </motion.section>
     );
