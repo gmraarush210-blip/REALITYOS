@@ -181,6 +181,7 @@ function App() {
   const [quizChoice, setQuizChoice] = useState("");
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizQuestions, setQuizQuestions] = useState([]);
+  const [searchHistory, setSearchHistory] = useState([]);
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizError, setQuizError] = useState("");
   const [quizIndex, setQuizIndex] = useState(0);
@@ -206,7 +207,7 @@ function App() {
     let cancelled = false;
     setQuizLoading(true);
     setQuizError("");
-    fetch("/api/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: analysisResult || "", objectName: fileName || "" }) })
+    fetch("/api/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: analysisResult || "", objectName: fileName || "", searchedTopics: searchHistory }) })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load learning questions.");
@@ -216,7 +217,7 @@ function App() {
       .catch((error) => { if (!cancelled) setQuizError(error.message || "Learning questions are unavailable."); })
       .finally(() => { if (!cancelled) setQuizLoading(false); });
     return () => { cancelled = true; };
-  }, [activePage, analysisResult, fileName]);
+  }, [activePage, analysisResult, fileName, searchHistory]);
 
   useEffect(() => {
     return () => {
@@ -397,6 +398,7 @@ function App() {
   async function submitQuestion(event) {
     event.preventDefault();
     if (!question.trim()) return;
+    setSearchHistory((items) => [...items.slice(-9), question.trim()]);
     setAskStatus("loading");
     setAskError("");
     setAnswer("");
