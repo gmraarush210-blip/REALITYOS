@@ -669,3 +669,25 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
 .simple-welcome-tagline { margin: 7px 0 0; font-size: 10px; letter-spacing: 2.5px; color: #9694b3; }
 .simple-welcome-copy { margin: 28px 0 22px; color: #b7b6cb; font-size: 13px; }
 .simple-welcome-action { width: 100%; justify-content: center; margin-top: 10px; }
+
+/* Account menu and richer notification centre */
+.account-wrap { position:relative; }
+.account-wrap .top-avatar { cursor:pointer; border:0; font:inherit; }
+.account-panel { position:absolute; z-index:40; top:calc(100% + 13px); right:0; width:min(310px,calc(100vw - 30px)); padding:20px; display:flex; flex-direction:column; align-items:center; gap:8px; border:1px solid #3c3658; border-radius:17px; background:linear-gradient(155deg,#1c1c32,#111426); box-shadow:0 20px 60px #000a; }
+.account-panel-avatar { width:54px;height:54px;display:grid;place-items:center;border-radius:50%;color:#fff;background:linear-gradient(140deg,#a17bf2,#4c65c8);font-size:22px;font-weight:700;margin-bottom:4px; }
+.account-panel > strong { color:#f2efff;font-size:14px; }
+.account-panel > span { color:#aaa6c0;font-size:11px;overflow-wrap:anywhere;text-align:center; }
+.account-divider { width:100%;height:1px;background:#39344e;margin:10px 0; }
+.account-panel > button { width:100%;display:flex;align-items:center;gap:10px;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:#d7d2e9;text-align:left;font-size:11px;cursor:pointer; }
+.account-panel > button:hover { background:#292640; }
+.account-panel > button.account-signout { justify-content:center;border:1px solid #51466f;margin-top:4px; }
+.account-panel > small { color:#77748d;font-size:9px;margin-top:5px; }
+.notification-panel { width:min(330px,calc(100vw - 36px)); }
+.notification-heading { display:flex;flex-direction:column;gap:4px;margin-bottom:12px; }
+.notification-heading span { color:#817d98;font-size:9px;letter-spacing:1px;text-transform:uppercase; }
+.notification-item { display:flex;gap:10px;padding:11px 0;border-top:1px solid #302d45; }
+.notification-dot { width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#77738c;margin-top:5px; }
+.notification-dot.live-dot { background:#68d6ae;box-shadow:0 0 9px #68d6ae88; }
+.notification-item strong { font-size:11px; }
+.notification-item p { margin:4px 0 0; }
+.notification-panel > .text-button { margin-top:8px; }
