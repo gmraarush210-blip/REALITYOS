@@ -1,0 +1,124 @@
+
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const app = express();
+const PORT = 5000;
+
+const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+
+app.use(cors());
+app.use(express.json({ limit: "15mb" }));
+
+// Cloudflare API endpoint
+const getCloudflareUrl = () =>
+  `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/${MODEL}`;
+
+// Call Cloudflare AI
+async function callCloudflare(body) {
+  return fetch(getCloudflareUrl(), {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+// Backend health check
+app.get("/api/health", (req, res) => {
+  res.json({
+    status: "success",
+    message: "REALITYOS backend is running!"
+  });
+});
+
+// AI image analysis
+app.post("/api/analyze", async (req, res) => {
+  try {
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+    // Check credentials
+    if (!accountId || !apiToken) {
+      return res.status(503).json({
+        error: "Cloudflare credentials are not configured."
+      });
+    }
+
+    const { image } = req.body;
+
+    // Validate image
+    if (
+      typeof image !== "string" ||
+      !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(image)
+    ) {
+      return res.status(400).json({
+        error: "Please provide a valid PNG, JPEG, or WebP image."
+      });
+    }
+
+    // Extract Base64 data from image
+    const base64Image = image.replace(
+      /^data:image\/(png|jpeg|jpg|webp);base64,/i,
+      ""
+    );
+
+    // Send image to Cloudflare Vision AI
+    const response = await callCloudflare({
+      prompt:
+        "Identify the main object in this image. Explain its name, category, description, visible components, purpose, common uses, and how it works. Clearly mention anything you cannot determine from the image.",
+      image: base64Image,
+      max_tokens: 500
+    });
+
+    const data = await response.json();
+
+    // Handle Cloudflare errors
+    if (!response.ok || data.success === false) {
+      console.error("Cloudflare AI error:", data.errors);
+
+      return res.status(502).json({
+        error: "Cloudflare image analysis failed.",
+        details: data.errors?.[0]?.message || "Unknown API error."
+      });
+    }
+
+    // Extract AI result
+    const result =
+      data.result?.response ??
+      data.result?.description ??
+      data.result?.output;
+
+    if (typeof result !== "string" || !result.trim()) {
+      return res.status(502).json({
+        error: "Cloudflare returned an empty analysis."
+      });
+    }
+
+    console.log("REALITYOS image analysis completed.");
+
+    res.json({
+      status: "success",
+      result
+    });
+
+  } catch (error) {
+    console.error("AI analysis error:", error.message);
+
+    res.status(500).json({
+      error: "Object analysis failed. Please try again."
+    });
+  }
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(
+    `REALITYOS backend running on http://localhost:${PORT}`
+  );
+});
