@@ -175,6 +175,10 @@ function App() {
 
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [askStatus, setAskStatus] = useState("idle");
+  const [askError, setAskError] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [compactMode, setCompactMode] = useState(() => localStorage.getItem("realityos-compact") === "true");
   const [quizChoice, setQuizChoice] = useState("");
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
@@ -369,14 +373,31 @@ function App() {
     ]);
   }
 
-  function submitQuestion(event) {
+  async function submitQuestion(event) {
     event.preventDefault();
-
     if (!question.trim()) return;
-
-    setAnswer(
-      "Live AI question answering is not connected yet. The image recognition result is available in Object Passport."
-    );
+    if (!analysisResult) {
+      setAskError("Scan an object first so REALITYOS has context for your question.");
+      return;
+    }
+    setAskStatus("loading");
+    setAskError("");
+    setAnswer("");
+    try {
+      const response = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question.trim(), context: analysisResult }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The AI could not answer.");
+      setAnswer(data.answer || "No answer was returned. Please try again.");
+      setQuestion("");
+    } catch (error) {
+      setAskError(error.message || "Could not reach the AI service.");
+    } finally {
+      setAskStatus("idle");
+    }
   }
 
   async function checkBackend() {
@@ -851,17 +872,19 @@ function App() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask about components, function or applications…"
             />
-            <button className="primary-button" type="submit">
-              <ArrowUpRight size={17} /> Ask
+            <button className="primary-button" type="submit" disabled={askStatus === "loading" || !analysisResult}>
+              <ArrowUpRight size={17} /> {askStatus === "loading" ? "Thinking..." : "Ask AI"}
             </button>
           </form>
 
+          {askError && <p className="inline-error" role="alert">{askError}</p>}
           {answer && (
             <div className="answer-card">
-              <strong>Response</strong>
-              <p>{answer}</p>
+              <strong>REALITYOS AI response</strong>
+              <p style={{ whiteSpace: "pre-wrap" }}>{answer}</p>
             </div>
           )}
+          <p className="module-intro">{analysisResult ? "Questions are answered using your latest scan." : "Scan an object in World Scanner before asking questions."}</p>
         </div>
       </motion.section>
     );
@@ -1276,6 +1299,28 @@ function App() {
     );
   }
 
+
+  function renderSettings() {
+    return (
+      <motion.section className="module-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="eyebrow">WORKSPACE PREFERENCES / 07</div>
+        <h1>Settings</h1>
+        <p className="module-intro">Manage this browser's REALITYOS workspace preferences and saved data.</p>
+        <div className="module-panel">
+          <div className="section-heading"><div><h2>Workspace preferences</h2><p>These preferences are stored on this device.</p></div><Settings size={22}/></div>
+          <label className="quiz-option"><input type="checkbox" checked={compactMode} onChange={(e) => { setCompactMode(e.target.checked); localStorage.setItem("realityos-compact", String(e.target.checked)); }} /> Use compact workspace preference</label>
+          <div className="section-heading" style={{ marginTop: 24 }}><div><h2>Account</h2><p>{currentUser?.email || "Local explorer profile"}</p></div></div>
+          <button className="secondary-button" onClick={logout}>Sign out</button>
+          <div className="section-heading" style={{ marginTop: 28 }}><div><h2>Memory management</h2><p>{saved.length} saved discovery items in this browser.</p></div></div>
+          <button className="secondary-button" disabled={!saved.length} onClick={() => { if (window.confirm("Delete all saved discoveries from this browser?")) setSaved([]); }}>Clear saved discoveries</button>
+          <p className="module-intro" style={{ marginTop: 14 }}>Your saved discoveries and demo profile are browser-local, not synced to an online account.</p>
+          <button className="primary-button" onClick={checkBackend}>Check backend connection</button>
+          <p>{backendStatus}</p>
+        </div>
+      </motion.section>
+    );
+  }
+
   const pageRenderers = {
     "World Scanner": renderScanner,
     "Object Passport": renderPassport,
@@ -1283,6 +1328,7 @@ function App() {
     "Connection Lab": renderConnections,
     "Learning Layer": renderLearning,
     "Memory Space": renderMemory,
+    "Settings": renderSettings,
   };
 
   if (!currentUser) {
@@ -1442,9 +1488,16 @@ function App() {
           </div>
           <div className="topbar-actions">
             <span className="system-status"><span/> SYSTEM ONLINE</span>
-            <button className="subtle-icon" aria-label="Notifications">
-              <Bell size={19} />
-            </button>
+            <div className="notification-wrap">
+              <button className="subtle-icon" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>
+                <Bell size={19} />
+              </button>
+              {notificationsOpen && <div className="notification-panel">
+                <strong>Workspace updates</strong>
+                <p>{analysisResult ? "Your latest object analysis is ready to view in Object Passport." : "Welcome to REALITYOS. Scan an object to create your first discovery."}</p>
+                <button className="text-button" onClick={() => { setActivePage(analysisResult ? "Object Passport" : "World Scanner"); setNotificationsOpen(false); }}> {analysisResult ? "View passport" : "Start scanning"} <ArrowUpRight size={14}/></button>
+              </div>}
+            </div>
             <div className="top-avatar" title={currentUser.email}>{(currentUser.name || "E").slice(0,1).toUpperCase()}</div>
           </div>
         </header>
