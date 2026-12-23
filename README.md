@@ -33,3 +33,8 @@ The included login/sign-up is a **local UI prototype**. It stores only a display
 ## Data notice
 
 Saved object passports remain in this browser's local storage on this device. They are not synced to an account or cloud database.
+## Deploy on Embarko
+
+The production server serves the built Vite app from `dist` and reads Embarko's assigned `PORT` automatically. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as private server-side environment variables in Embarko before using AI image analysis. Never add real credentials to GitHub or browser-side `VITE_*` variables.
+
+For local development, copy `.env.example` to `.env` and add your own Cloudflare credentials.
