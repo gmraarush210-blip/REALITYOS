@@ -96,10 +96,9 @@ const seedDiscoveries = [
 ];
 
 function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("realityos-user") || "null"); }
-    catch { return null; }
-  });
+  // Start at the welcome screen on every fresh app launch.
+  // Keep the local profile only to help prefill the demo sign-in flow.
+  const [currentUser, setCurrentUser] = useState(null);
   const [authMode, setAuthMode] = useState("welcome");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
