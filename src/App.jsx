@@ -1347,26 +1347,14 @@ function App() {
           </div>
         </header>
         {authMode === "welcome" ? (
-          <main className="auth-hero">
-            <div className="auth-copy">
-              <div className="eyebrow"><span className="eyebrow-line"/> AI OBJECT INTELLIGENCE PLATFORM</div>
-              <h1>See the world<br/><span>differently.</span></h1>
-              <p>Scan, understand and learn about the objects around you with AI-powered discovery.</p>
-              <div className="auth-hero-actions">
-                <button className="primary-button" onClick={() => setAuthMode("signup")}>Get started <ArrowUpRight size={17}/></button>
-                <button className="secondary-button" onClick={() => setAuthMode("login")}>I already have an account</button>
-              </div>
-              <div className="auth-feature-row">
-                <div><Camera size={19}/><strong>Scan objects</strong><small>Camera or image</small></div>
-                <div><Layers3 size={19}/><strong>AI understands</strong><small>Identify & explain</small></div>
-                <div><FileImage size={19}/><strong>Create passports</strong><small>Save discoveries</small></div>
-              </div>
-            </div>
-            <div className="auth-orb-wrap">
-              <div className="auth-orbit auth-orbit-a"/><div className="auth-orbit auth-orbit-b"/>
-              <div className="auth-orb"><Sparkles size={54}/></div>
-              <span className="auth-float auth-float-top">VISION CORE / ONLINE</span>
-              <span className="auth-float auth-float-bottom">CAPTURE · UNDERSTAND · DISCOVER</span>
+          <main className="simple-welcome">
+            <div className="simple-welcome-card">
+              <div className="simple-welcome-logo"><Sparkles size={34}/></div>
+              <div className="simple-welcome-name">REALITY<span>OS</span></div>
+              <p className="simple-welcome-tagline">YOUR WORLD. DECODED.</p>
+              <p className="simple-welcome-copy">Discover the world around you with AI.</p>
+              <button className="primary-button simple-welcome-action" onClick={() => setAuthMode("login")}>Sign in <ArrowUpRight size={17}/></button>
+              <button className="secondary-button simple-welcome-action" onClick={() => setAuthMode("signup")}>Create account</button>
             </div>
           </main>
         ) : (
