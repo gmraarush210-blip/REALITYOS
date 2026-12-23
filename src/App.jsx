@@ -270,10 +270,20 @@ function App() {
 
       streamRef.current = stream;
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      const video = videoRef.current;
+      if (!video) {
+        throw new Error("Camera preview element is unavailable.");
       }
 
+      video.srcObject = stream;
+      await new Promise((resolve) => {
+        if (video.readyState >= 2) {
+          resolve();
+        } else {
+          video.onloadedmetadata = resolve;
+        }
+      });
+      await video.play();
       setCameraActive(true);
     } catch {
       setCameraError(
