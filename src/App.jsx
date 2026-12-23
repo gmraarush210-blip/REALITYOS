@@ -1456,9 +1456,11 @@ function App() {
                 <Bell size={19} />
               </button>
               {notificationsOpen && <div className="notification-panel">
-                <strong>Workspace updates</strong>
-                <p>{analysisResult ? "Your latest object analysis is ready to view in Object Passport." : "Welcome to REALITYOS. Scan an object to create your first discovery."}</p>
-                <button className="text-button" onClick={() => { setActivePage(analysisResult ? "Object Passport" : "World Scanner"); setNotificationsOpen(false); }}> {analysisResult ? "View passport" : "Start scanning"} <ArrowUpRight size={14}/></button>
+                <div className="notification-heading"><strong>Notifications</strong><span>REALITYOS updates</span></div>
+                <div className="notification-item"><span className="notification-dot live-dot"/><div><strong>Workspace is ready</strong><p>Your REALITYOS scanner and learning tools are available.</p></div></div>
+                <div className="notification-item"><span className={analysisResult ? "notification-dot live-dot" : "notification-dot"}/><div><strong>{analysisResult ? "Latest scan completed" : "No scan yet"}</strong><p>{analysisResult ? "Your object analysis is ready to explore in Object Passport." : "Scan or upload an object to create your first passport."}</p></div></div>
+                <div className="notification-item"><span className={saved.length ? "notification-dot live-dot" : "notification-dot"}/><div><strong>{saved.length} saved discoveries</strong><p>Your saved items are stored in this browser.</p></div></div>
+                <button className="text-button" onClick={() => { setActivePage(analysisResult ? "Object Passport" : "World Scanner"); setNotificationsOpen(false); }}>{analysisResult ? "View latest passport" : "Start scanning"} <ArrowUpRight size={14}/></button>
               </div>}
             </div>
             <div className="account-wrap">
