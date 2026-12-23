@@ -180,6 +180,11 @@ function App() {
   const [compactMode, setCompactMode] = useState(() => localStorage.getItem("realityos-compact") === "true");
   const [quizChoice, setQuizChoice] = useState("");
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizQuestions, setQuizQuestions] = useState([]);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [quizError, setQuizError] = useState("");
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const fileInput = useRef(null);
   const videoRef = useRef(null);
@@ -195,6 +200,23 @@ function App() {
       // Browser storage may be unavailable.
     }
   }, [saved]);
+
+  useEffect(() => {
+    if (activePage !== "Learning Layer") return;
+    let cancelled = false;
+    setQuizLoading(true);
+    setQuizError("");
+    fetch("/api/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: analysisResult || "", objectName: fileName || "" }) })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load learning questions.");
+        if (!Array.isArray(data.questions) || !data.questions.length) throw new Error("No questions were returned.");
+        if (!cancelled) { setQuizQuestions(data.questions); setQuizIndex(0); setQuizChoice(""); setQuizSubmitted(false); }
+      })
+      .catch((error) => { if (!cancelled) setQuizError(error.message || "Learning questions are unavailable."); })
+      .finally(() => { if (!cancelled) setQuizLoading(false); });
+    return () => { cancelled = true; };
+  }, [activePage, analysisResult, fileName]);
 
   useEffect(() => {
     return () => {
@@ -375,10 +397,6 @@ function App() {
   async function submitQuestion(event) {
     event.preventDefault();
     if (!question.trim()) return;
-    if (!analysisResult) {
-      setAskError("Scan an object first so REALITYOS has context for your question.");
-      return;
-    }
     setAskStatus("loading");
     setAskError("");
     setAnswer("");
@@ -386,7 +404,7 @@ function App() {
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question.trim(), context: analysisResult }),
+        body: JSON.stringify({ question: question.trim(), context: analysisResult || "" }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The AI could not answer.");
@@ -860,7 +878,7 @@ function App() {
               <p>
                 {analysisResult
                   ? "Your latest image analysis is available in this workspace."
-                  : "Analyze an image first to create an Object Passport."}
+                  : "Ask REALITYOS Guide anything. Scan an object whenever you want more specific answers."}
               </p>
             </div>
           </div>
@@ -871,7 +889,7 @@ function App() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask about components, function or applications…"
             />
-            <button className="primary-button" type="submit" disabled={askStatus === "loading" || !analysisResult}>
+            <button className="primary-button" type="submit" disabled={askStatus === "loading"}>
               <ArrowUpRight size={17} /> {askStatus === "loading" ? "Thinking..." : "Ask AI"}
             </button>
           </form>
@@ -883,7 +901,7 @@ function App() {
               <p style={{ whiteSpace: "pre-wrap" }}>{answer}</p>
             </div>
           )}
-          <p className="module-intro">{analysisResult ? "Questions are answered using your latest scan." : "Scan an object in World Scanner before asking questions."}</p>
+          <p className="module-intro">{analysisResult ? "Answers use your latest scan as context when relevant." : "General questions work without a scan. Scan an object for more contextual answers."}</p>
         </div>
       </motion.section>
     );
@@ -941,83 +959,41 @@ function App() {
   }
 
   function renderLearning() {
+    const current = quizQuestions[quizIndex];
+    const isCorrect = current && quizChoice === current.answer;
     return (
-      <motion.section
-        className="module-page"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
+      <motion.section className="module-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="eyebrow">LEARNING LAYER / 05</div>
         <h1>Learn by exploring</h1>
-        <p className="module-intro">
-          Short lessons connected to the sample ESP32 passport.
-        </p>
-
+        <p className="module-intro">Personalised practice generated from your latest scan or searched object.</p>
         <div className="module-grid">
           <div className="module-panel lesson-card">
-            <div className="stat-icon cyan"><Cpu size={22} /></div>
-            <span className="category-label">BEGINNER · 4 MIN</span>
-            <h2>What is a microcontroller?</h2>
-            <p>
-              A microcontroller is a small computer on a chip. It runs
-              instructions, reads inputs from sensors and controls outputs.
-            </p>
-            <h3>Key idea</h3>
-            <p>
-              Input → Processing → Output is a useful way to understand
-              many embedded systems.
-            </p>
+            <div className="stat-icon cyan"><BookOpen size={22} /></div>
+            <span className="category-label">PERSONALISED LEARNING</span>
+            <h2>{fileName || (analysisResult ? "Your latest scanned object" : "Explore any topic")}</h2>
+            <p>{analysisResult ? "Your AI scan is used to create questions about the object's identity, parts, purpose and working principles." : "Ask AI about a topic or scan an object, then return here to get a tailored quiz."}</p>
+            <h3>Learning path</h3>
+            <p>Understand the basics, test your knowledge, and review explanations after each answer.</p>
+            <button className="secondary-button" onClick={() => setActivePage("World Scanner")}>Scan an object <ArrowUpRight size={15}/></button>
           </div>
-
           <div className="module-panel">
-            <div className="eyebrow">QUICK CHECK</div>
-            <h2>What does a microcontroller do?</h2>
-
-            {[
-              "Only stores photos",
-              "Reads inputs, processes instructions and controls outputs",
-              "Provides internet by itself",
-            ].map((option) => (
-              <label className="quiz-option" key={option}>
-                <input
-                  type="radio"
-                  name="quiz"
-                  value={option}
-                  checked={quizChoice === option}
-                  onChange={() => {
-                    setQuizChoice(option);
-                    setQuizSubmitted(false);
-                  }}
-                />
-                {option}
-              </label>
-            ))}
-
-            <button
-              className="primary-button"
-              disabled={!quizChoice}
-              onClick={() => setQuizSubmitted(true)}
-            >
-              Check answer
-            </button>
-
-            {quizSubmitted && (
-              <p className={
-                quizChoice.startsWith("Reads")
-                  ? "quiz-correct"
-                  : "inline-error"
-              }>
-                {quizChoice.startsWith("Reads")
-                  ? "Correct! That's the core role."
-                  : "Not quite. Think about input, processing and output."}
-              </p>
-            )}
+            <div className="eyebrow">KNOWLEDGE CHECK</div>
+            <h2>{quizLoading ? "Building your quiz…" : current?.question || "Your quiz is getting ready"}</h2>
+            {quizLoading && <p className="module-intro">Creating multiple-choice questions from your latest exploration…</p>}
+            {!quizLoading && quizError && <><p className="inline-error">{quizError}</p><button className="secondary-button" onClick={() => setActivePage("Overview")}>Return to overview</button></>}
+            {!quizLoading && current && <>
+              <p className="module-intro">Question {quizIndex + 1} of {quizQuestions.length}</p>
+              {current.options.map((option) => <label className="quiz-option" key={option}><input type="radio" name="learning-quiz" value={option} checked={quizChoice === option} onChange={() => { setQuizChoice(option); setQuizSubmitted(false); }}/>{option}</label>)}
+              <button className="primary-button" disabled={!quizChoice} onClick={() => setQuizSubmitted(true)}>Check answer</button>
+              {quizSubmitted && <div className={isCorrect ? "quiz-correct" : "inline-error"}><strong>{isCorrect ? "Correct!" : "Not quite."}</strong><p>{current.explanation}</p></div>}
+              {quizSubmitted && <button className="secondary-button" style={{marginTop:12}} onClick={() => { setQuizIndex((i) => (i + 1) % quizQuestions.length); setQuizChoice(""); setQuizSubmitted(false); }}>{quizIndex === quizQuestions.length - 1 ? "Restart quiz" : "Next question"} <ChevronRight size={15}/></button>}
+            </>}
           </div>
         </div>
       </motion.section>
     );
   }
-    function renderMemory() {
+  function renderMemory() {
     return (
       <motion.section
         className="module-page"
@@ -1485,7 +1461,18 @@ function App() {
                 <button className="text-button" onClick={() => { setActivePage(analysisResult ? "Object Passport" : "World Scanner"); setNotificationsOpen(false); }}> {analysisResult ? "View passport" : "Start scanning"} <ArrowUpRight size={14}/></button>
               </div>}
             </div>
-            <div className="top-avatar" title={currentUser.email}>{(currentUser.name || "E").slice(0,1).toUpperCase()}</div>
+            <div className="account-wrap">
+              <button className="top-avatar" title="Account" aria-label="Account" aria-expanded={accountOpen} onClick={() => { setAccountOpen((open) => !open); setNotificationsOpen(false); }}>{(currentUser.name || "E").slice(0,1).toUpperCase()}</button>
+              {accountOpen && <div className="account-panel">
+                <div className="account-panel-avatar">{(currentUser.name || "E").slice(0,1).toUpperCase()}</div>
+                <strong>{currentUser.name || "Explorer"}</strong><span>{currentUser.email}</span>
+                <div className="account-divider"/>
+                <button onClick={() => { setActivePage("Settings"); setAccountOpen(false); }}><Settings size={15}/> Manage your REALITYOS account</button>
+                <button onClick={() => { setActivePage("Memory Space"); setAccountOpen(false); }}><FolderOpen size={15}/> Your saved discoveries</button>
+                <button className="account-signout" onClick={() => { setAccountOpen(false); logout(); }}>Sign out</button>
+                <small>Demo profile · stored on this device</small>
+              </div>}
+            </div>
           </div>
         </header>
 
