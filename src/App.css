@@ -323,7 +323,6 @@ button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
 .secondary-button:disabled, .primary-button:disabled { opacity: .45; cursor: not-allowed; }
 .camera-frame { position: relative; overflow: hidden; min-height: 180px; margin: 18px 0 12px; display: grid; place-items: center; border: 1px dashed rgba(169,157,255,.3); border-radius: 15px; background: rgba(6,8,25,.5); }
 .camera-frame video { display: block; width: 100%; max-height: 330px; object-fit: contain; }
-.camera-frame video:not([srcObject]) { display: none; }
 .camera-placeholder { display: flex; align-items: center; gap: 10px; padding: 24px; color: var(--muted, #a5a8c3); font-size: .9rem; }
 .scan-ready, .scan-steps span { display: flex; align-items: center; gap: 8px; color: #75e5c0; margin-top: 14px; font-size: .88rem; }
 .notice-card { display: flex; gap: 13px; padding: 16px; margin: 20px 0; border: 1px solid rgba(126, 107, 255, .25); border-radius: 14px; background: rgba(115,94,220,.1); color: #c7baff; }
