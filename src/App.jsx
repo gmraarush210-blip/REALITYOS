@@ -100,11 +100,17 @@ function App() {
   // Keep the local profile only to help prefill the demo sign-in flow.
   const [currentUser, setCurrentUser] = useState(null);
   const [authMode, setAuthMode] = useState("welcome");
+  const [showSplash, setShowSplash] = useState(true);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authConfirm, setAuthConfirm] = useState("");
   const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowSplash(false), 1900);
+    return () => window.clearTimeout(splashTimer);
+  }, []);
 
   function completeAuth(name, email) {
     const profile = { name, email };
@@ -1334,6 +1340,21 @@ function App() {
     "Memory Space": renderMemory,
     "Settings": renderSettings,
   };
+
+  if (showSplash) {
+    return (
+      <main className="splash-screen" aria-label="REALITYOS is starting">
+        <div className="splash-orbit splash-orbit-one" />
+        <div className="splash-orbit splash-orbit-two" />
+        <div className="splash-content">
+          <div className="splash-logo"><Sparkles size={42} strokeWidth={1.8} /></div>
+          <div className="splash-wordmark">REALITY<span>OS</span></div>
+          <div className="splash-loading"><span /> INITIALIZING YOUR WORLD</div>
+        </div>
+        <div className="splash-corner">WORLD INTERFACE / 01</div>
+      </main>
+    );
+  }
 
   if (!currentUser) {
     return (
