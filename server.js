@@ -184,9 +184,30 @@ app.post("/api/quiz", async (req, res) => {
     });
     const data = await response.json();
     if (!response.ok || data.success === false) return res.status(502).json({ error: "Could not generate the learning quiz." });
-    const raw = data.result?.response || data.result?.output_text || "";
-    const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim());
-    const questions = Array.isArray(parsed.questions) ? parsed.questions.filter(q => typeof q.question === "string" && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === "string") && q.options.includes(q.answer) && typeof q.explanation === "string").slice(0, 6) : [];
+    // Cloudflare model responses can be plain text or structured objects.
+    // Unwrap common response shapes before parsing the quiz JSON.
+    let raw = data.result?.response ?? data.result?.output_text ?? data.result?.choices?.[0]?.message?.content ?? data.result?.output;
+    let parsed = null;
+    for (let depth = 0; depth < 4 && raw && typeof raw === "object"; depth += 1) {
+      if (Array.isArray(raw.questions)) {
+        parsed = raw;
+        break;
+      }
+      raw = raw.response ?? raw.output_text ?? raw.content ?? raw.text ?? raw.output ?? raw.result;
+    }
+    if (!parsed && typeof raw === "string") {
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+      const firstBrace = cleaned.indexOf("{");
+      const lastBrace = cleaned.lastIndexOf("}");
+      const jsonText = firstBrace >= 0 && lastBrace > firstBrace
+        ? cleaned.slice(firstBrace, lastBrace + 1)
+        : cleaned;
+      parsed = JSON.parse(jsonText);
+    }
+    if (!parsed || !Array.isArray(parsed.questions)) {
+      throw new Error("AI response did not contain a questions array");
+    }
+    const questions = parsed.questions.filter(q => q && typeof q.question === "string" && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === "string") && q.options.includes(q.answer) && typeof q.explanation === "string").slice(0, 6);
     if (!questions.length) throw new Error("Invalid quiz format");
     res.json({ status: "success", questions });
   } catch (error) {
